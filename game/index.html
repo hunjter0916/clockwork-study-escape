@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Clockwork Study — Escape Room</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root{
+    --gold:#e8b64c; --gold2:#f6d488; --ink:#171310; --paper:#f3e5c3;
+    --panel:rgba(24,18,12,.92); --line:rgba(232,182,76,.45);
+  }
+  html,body{ height:100%; }
+  body{
+    font-family: Georgia, "Times New Roman", serif; color:var(--paper);
+    background: radial-gradient(1200px 700px at 50% 30%, #2b2118 0%, #14100c 55%, #0a0806 100%);
+    display:flex; align-items:center; justify-content:center; min-height:100vh; padding:14px;
+  }
+  .wrap{ width:min(1280px, 100%); container-type:inline-size; }
+  #game{
+    border:1px solid var(--line); border-radius:14px; overflow:hidden;
+    box-shadow:0 30px 80px rgba(0,0,0,.7), 0 0 0 6px rgba(0,0,0,.35);
+    background:#1c150f;
+  }
+  /* ---------- HUD ---------- */
+  header{
+    display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+    padding:10px 16px; background:linear-gradient(#2e2317,#20180f);
+    border-bottom:1px solid var(--line);
+  }
+  header h1{ font-size:clamp(17px,2.2cqw,26px); letter-spacing:.14em; color:var(--gold2); font-variant:small-caps; }
+  header h1 span{ color:#b9a888; font-size:.62em; letter-spacing:.3em; display:block; }
+  .hud-stats{ display:flex; gap:18px; margin-left:auto; font-size:clamp(13px,1.5cqw,17px); }
+  .hud-stats b{ color:var(--gold2); font-variant-numeric:tabular-nums; }
+  .hud-btn{
+    font:inherit; cursor:pointer; color:var(--paper); background:#3a2c1a;
+    border:1px solid var(--line); border-radius:8px; padding:7px 14px; font-size:15px;
+  }
+  .hud-btn:hover,.hud-btn:focus-visible{ background:#4d3a20; outline:2px solid var(--gold); outline-offset:1px; }
+  /* ---------- Stage / room scene ---------- */
+  .stage{ position:relative; aspect-ratio:16/9; overflow:hidden; background:#241a12; }
+  .wall{
+    position:absolute; inset:0 0 26% 0;
+    background:
+      repeating-linear-gradient(90deg, rgba(255,220,160,.045) 0 26px, transparent 26px 52px),
+      linear-gradient(#4a3a28 0%, #3d2f20 55%, #33271a 100%);
+  }
+  .wainscot{
+    position:absolute; left:0; right:0; bottom:26%; height:13%;
+    background:linear-gradient(#2c2013,#241a0f); border-top:3px solid #5a4630;
+    box-shadow:0 -2px 0 rgba(246,212,136,.25);
+  }
+  .wainscot::after{ content:""; position:absolute; inset:12% 2%;
+    background:repeating-linear-gradient(90deg, transparent 0 9.2%, rgba(232,182,76,.22) 9.2% 9.55%); }
+  .floor{
+    position:absolute; left:-12%; right:-12%; bottom:0; height:27%;
+    background:
+      repeating-linear-gradient(90deg, rgba(0,0,0,.35) 0 2px, transparent 2px 90px),
+      repeating-linear-gradient(0deg, rgba(0,0,0,.28) 0 2px, transparent 2px 34px),
+      linear-gradient(#5a4128,#3a2817 70%,#2a1c0f);
+    transform:perspective(420px) rotateX(38deg); transform-origin:bottom;
+  }
+  .rug{
+    position:absolute; left:27%; bottom:2.5%; width:46%; height:17%;
+    background:
+      radial-gradient(ellipse at center, #7a2e2e 0 42%, #5e2121 43% 62%, #8a6a2f 63% 68%, #4a1a1a 69% 100%);
+    border-radius:50%; box-shadow:0 10px 24px rgba(0,0,0,.55), inset 0 0 0 3px rgba(246,212,136,.35);
+  }
+  .rug::after{ content:""; position:absolute; inset:16% 12%; border:2px dashed rgba(246,212,136,.5); border-radius:50%; }
+  .moonlight{ position:absolute; left:3%; top:6%; width:22%; height:62%;
+    background:linear-gradient(105deg, rgba(180,205,255,.20), rgba(180,205,255,0) 70%);
+    clip-path:polygon(0 0,58% 0,100% 100%,18% 100%); pointer-events:none; }
+  .lamp-glow{ position:absolute; left:29%; top:34%; width:34%; height:52%;
+    background:radial-gradient(ellipse at 42% 38%, rgba(255,190,90,.34), rgba(255,190,90,0) 65%);
+    pointer-events:none; }
+  .vignette{ position:absolute; inset:0; pointer-events:none;
+    box-shadow:inset 0 0 140px 40px rgba(0,0,0,.62); }
+  /* window */
+  .window{ position:absolute; left:3.5%; top:7%; width:13.5%; height:47%;
+    background:linear-gradient(#0e1a33,#1d3358 70%,#27436e); border:6px solid #2c2013;
+    border-radius:70px 70px 4px 4px; box-shadow:0 8px 22px rgba(0,0,0,.5), inset 0 0 30px rgba(140,175,255,.35); }
+  .window::before{ content:""; position:absolute; inset:0;
+    background:
+      linear-gradient(90deg, transparent 48%, #2c2013 48% 52%, transparent 52%),
+      linear-gradient(0deg, transparent 32%, #2c2013 32% 35%, transparent 35% 65%, #2c2013 65% 68%, transparent 68%); }
+  .moon{ position:absolute; right:16%; top:9%; width:26%; aspect-ratio:1; border-radius:50%;
+    background:#f4ecd2; box-shadow:0 0 26px 8px rgba(244,236,210,.75); }
+  .stars{ position:absolute; inset:6% 8%; background-image:
+    radial-gradient(2px 2px at 18% 22%, #fff, transparent), radial-gradient(1.6px 1.6px at 62% 14%, #fff, transparent),
+    radial-gradient(1.6px 1.6px at 38% 44%, #dfe9ff, transparent), radial-gradient(2px 2px at 80% 52%, #fff, transparent),
+    radial-gradient(1.4px 1.4px at 24% 70%, #fff, transparent); }
+  .curtain{ position:absolute; top:5%; width:4.6%; height:52%;
+    background:repeating-linear-gradient(90deg,#5e2121 0 7px,#471717 7px 14px);
+    border-radius:0 0 40% 40%; box-shadow:4px 6px 14px rgba(0,0,0,.5); }
+  /* bookshelf */
+  .shelf{ position:absolute; left:19.5%; top:14%; width:15%; height:56%;
+    background:linear-gradient(90deg,#241a0f,#3a2a18 12%,#3a2a18 88%,#241a0f);
+    border:3px solid #1c130a; box-shadow:0 12px 26px rgba(0,0,0,.55); padding:16px 14px; }
+  .shelf-row{ height:30%; border-bottom:5px solid #241a0f; display:flex; align-items:flex-end; gap:2.5%; padding:0 2%; }
+  .book{ flex:1; border-radius:2px 2px 0 0; box-shadow:inset -3px 0 rgba(0,0,0,.35), inset 0 6px rgba(246,212,136,.35); }
+  .book.lean{ transform:rotate(11deg); transform-origin:bottom left; }
+  /* painting */
+  .painting{ position:absolute; left:42.5%; top:8%; width:16%; height:34%;
+    background:linear-gradient(160deg,#8a6a2f,#5e471c 60%,#7a5c26); padding:1.1%;
+    box-shadow:0 14px 30px rgba(0,0,0,.6); transition:transform .6s ease; }
+  .painting.tilted{ transform:rotate(-4.5deg); }
+  .canvas{ position:relative; width:100%; height:100%; overflow:hidden;
+    background:radial-gradient(ellipse at 50% 30%, #6d5a43, #3a2f22 62%, #241b12); }
+  .portrait-head{ position:absolute; left:50%; top:14%; width:34%; aspect-ratio:.82; transform:translateX(-50%);
+    background:radial-gradient(ellipse at 42% 34%, #d9b48f, #a97e58 70%); border-radius:50% 50% 46% 46%; }
+  .portrait-body{ position:absolute; left:50%; bottom:-6%; width:76%; height:52%; transform:translateX(-50%);
+    background:linear-gradient(#2c2c38,#17171f); border-radius:50% 50% 0 0; }
+  .portrait-body::after{ content:""; position:absolute; left:50%; top:8%; width:16%; height:34%;
+    transform:translateX(-50%); background:#e8e0cc; clip-path:polygon(0 0,100% 0,50% 100%); }
+  .portrait-head::before{ content:""; position:absolute; left:4%; right:4%; top:-3%; height:36%;
+    background:#3a2c1c; border-radius:50% 50% 42% 42%; }
+  .eyes{ position:absolute; left:50%; top:40%; width:52%; transform:translateX(-50%);
+    display:flex; justify-content:space-between; }
+  .eyes i{ width:22%; aspect-ratio:1.5; background:#241a12; border-radius:50%; display:block; }
+  /* grandfather clock */
+  .gclock{ position:absolute; left:63.5%; top:9%; width:9.5%; height:66%;
+    background:linear-gradient(90deg,#2c1e10,#4a3319 30%,#4a3319 70%,#2c1e10);
+    border:3px solid #1c130a; border-radius:60px 60px 6px 6px; box-shadow:0 14px 28px rgba(0,0,0,.6); }
+  .gclock-face{ position:absolute; left:50%; top:4.5%; width:82%; aspect-ratio:1; transform:translateX(-50%);
+    background:radial-gradient(circle,#f3e5c3 58%,#d9c08d 72%,#8a6a2f 78%,#5e471c);
+    border-radius:50%; box-shadow:inset 0 0 0 3px rgba(90,70,47,.6); }
+  .gclock-face .hand{ position:absolute; left:50%; bottom:50%; transform-origin:bottom center; background:#241a12; border-radius:3px; }
+  .hand-h{ width:5%; height:27%; } .hand-m{ width:3.5%; height:40%; }
+  .gclock-glass{ position:absolute; left:14%; right:14%; top:34%; bottom:6%;
+    background:linear-gradient(115deg, rgba(200,220,255,.16), rgba(0,0,0,.35) 55%);
+    border:2px solid rgba(232,182,76,.35); overflow:hidden; }
+  .pendulum{ position:absolute; left:50%; top:2%; width:4px; height:58%; margin-left:-2px;
+    background:linear-gradient(#c9a24d,#8a6a2f); transform-origin:top center; animation:swing 2.2s ease-in-out infinite alternate; }
+  .pendulum::after{ content:""; position:absolute; left:50%; bottom:-9%; width:30px; height:30px; margin-left:-15px;
+    border-radius:50%; background:radial-gradient(circle at 36% 32%, #f6d488, #b98a2e 70%); }
+  .gclock.stopped .pendulum{ animation:none; transform:rotate(14deg); }
+  @keyframes swing{ from{ transform:rotate(15deg);} to{ transform:rotate(-15deg);} }
+  /* door */
+  .door{ position:absolute; right:3.5%; top:6%; width:14.5%; height:69%;
+    background:linear-gradient(90deg,#33240f,#4d3517 18%,#4d3517 82%,#33240f);
+    border:5px solid #241a0f; border-bottom:none; box-shadow:-10px 14px 30px rgba(0,0,0,.55); }
+  .door-panel{ position:absolute; left:13%; right:13%; border:3px solid rgba(0,0,0,.45);
+    box-shadow:inset 0 0 0 3px rgba(246,212,136,.14), inset 0 10px 18px rgba(0,0,0,.4); }
+  .door-knob{ position:absolute; left:9%; top:52%; width:11%; aspect-ratio:1; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #f6d488, #a67c26 75%); box-shadow:0 3px 8px rgba(0,0,0,.6); }
+  .door-keyhole{ position:absolute; left:11.5%; top:58.5%; width:6%; aspect-ratio:.7;
+    background:#120d08; border-radius:50% 50% 40% 40%; }
+  .door.open{ background:linear-gradient(100deg,#fff3cf,#f6d488 45%,#c98f2e);
+    box-shadow:0 0 90px 30px rgba(246,212,136,.55); }
+  .door.open .door-panel,.door.open .door-knob,.door.open .door-keyhole{ opacity:.12; }
+  /* desk + lamp + safe + plant */
+  .desk{ position:absolute; left:35%; bottom:15.5%; width:25%; height:20%; }
+  .desk-top{ position:absolute; left:-3%; right:-3%; top:0; height:11%;
+    background:linear-gradient(#6b4c26,#4d3517); border-radius:4px; box-shadow:0 6px 14px rgba(0,0,0,.5); }
+  .desk-body{ position:absolute; left:2%; right:2%; top:11%; bottom:0;
+    background:linear-gradient(90deg,#3a2a18,#543d20 50%,#3a2a18); border:2px solid #241a0f; }
+  .drawer{ position:absolute; left:8%; right:8%; top:12%; height:38%;
+    border:2px solid rgba(0,0,0,.5); box-shadow:inset 0 0 0 2px rgba(246,212,136,.16);
+    transition:transform .5s ease; background:linear-gradient(#4d3517,#3a2812); }
+  .drawer::after{ content:""; position:absolute; left:50%; top:50%; width:16%; height:14%;
+    transform:translate(-50%,-50%); border-radius:8px; background:radial-gradient(circle at 40% 30%,#f6d488,#a67c26); }
+  .drawer.open{ transform:translateY(16%); background:linear-gradient(#17100a,#241a0f); }
+  .desk-leg{ position:absolute; bottom:-16%; width:4%; height:18%; background:#2c1e10; }
+  .lamp{ position:absolute; left:6%; bottom:96%; width:20%; height:74%; }
+  .lamp-shade{ position:absolute; left:0; top:0; width:100%; height:52%;
+    background:linear-gradient(#2e5e4e,#1e4236); clip-path:polygon(22% 0,78% 0,100% 100%,0 100%);
+    box-shadow:0 0 34px rgba(255,205,110,.65); }
+  .lamp-shade::after{ content:""; position:absolute; left:8%; right:8%; bottom:-7%; height:16%;
+    background:radial-gradient(ellipse,#ffe2a0,rgba(255,226,160,0)); border-radius:50%; }
+  .lamp-stem{ position:absolute; left:47%; top:50%; width:6%; height:50%; background:#8a6a2f; }
+  .papers{ position:absolute; right:9%; bottom:99%; width:34%; height:26%; background:var(--paper);
+    transform:rotate(-4deg); box-shadow:0 3px 8px rgba(0,0,0,.45);
+    background-image:repeating-linear-gradient(0deg, transparent 0 5px, rgba(90,70,47,.4) 5px 6px); }
+  .safe{ position:absolute; left:60.5%; bottom:13%; width:8.6%; height:17.5%;
+    background:linear-gradient(145deg,#4c5257,#2e3236 65%,#22262a); border:3px solid #15181b;
+    border-radius:6px; box-shadow:0 12px 24px rgba(0,0,0,.6); }
+  .safe-dial{ position:absolute; left:50%; top:16%; width:46%; aspect-ratio:1; transform:translateX(-50%);
+    border-radius:50%; background:radial-gradient(circle at 38% 32%,#cfd6dc,#7d868e 65%,#4c5257);
+    box-shadow:inset 0 0 0 3px rgba(0,0,0,.4); }
+  .safe-handle{ position:absolute; left:50%; top:66%; width:52%; height:9%; transform:translateX(-50%);
+    border-radius:8px; background:linear-gradient(#cfd6dc,#7d868e); }
+  .safe.open{ background:linear-gradient(145deg,#14181b,#05070a); }
+  .plant{ position:absolute; left:15.5%; bottom:11%; width:6.5%; height:22%; }
+  .pot{ position:absolute; left:18%; right:18%; bottom:0; height:34%;
+    background:linear-gradient(#8a4a2a,#5e3018); clip-path:polygon(0 0,100% 0,82% 100%,18% 100%); }
+  .leaf{ position:absolute; left:50%; bottom:30%; width:16%; height:66%; border-radius:60% 0 60% 0;
+    background:linear-gradient(#3f7a4a,#26522f); transform-origin:bottom center; }
+  /* hotspots */
+  .hot{
+    position:absolute; background:transparent; border:2px solid transparent; border-radius:10px;
+    cursor:pointer; font:inherit; color:var(--paper); z-index:5; padding:0;
+  }
+  .hot:hover,.hot:focus-visible{ border-color:rgba(246,212,136,.9); background:rgba(246,212,136,.08); outline:none; }
+  .hot .tag{
+    position:absolute; left:50%; bottom:calc(100% + 6px); transform:translateX(-50%) translateY(4px);
+    background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:3px 10px;
+    font-size:14px; white-space:nowrap; opacity:0; pointer-events:none; transition:.18s;
+  }
+  .hot:hover .tag,.hot:focus-visible .tag{ opacity:1; transform:translateX(-50%); }
+  .hot .dot{
+    position:absolute; width:13px; height:13px; border-radius:50%; right:6px; top:6px;
+    background:radial-gradient(circle at 38% 34%, #fff2cf, var(--gold) 70%);
+    box-shadow:0 0 0 0 rgba(232,182,76,.7); animation:pulse 2s infinite;
+  }
+  .hot.done .dot{ background:#7fc97f; animation:none; box-shadow:0 0 8px rgba(127,201,127,.8); }
+  @keyframes pulse{ 0%{box-shadow:0 0 0 0 rgba(232,182,76,.65);} 70%{box-shadow:0 0 0 11px rgba(232,182,76,0);} 100%{box-shadow:0 0 0 0 rgba(232,182,76,0);} }
+  /* objectives */
+  .objectives{
+    position:absolute; left:12px; top:12px; z-index:6; max-width:238px;
+    background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 13px;
+    font-size:14.5px; line-height:1.5;
+  }
+  .objectives h2{ font-size:13px; letter-spacing:.22em; color:var(--gold2); margin-bottom:5px; }
+  .objectives li{ list-style:none; color:#d8c9a3; }
+  .objectives li::before{ content:"○ "; color:var(--gold); }
+  .objectives li.done{ color:#8fae8f; text-decoration:line-through; }
+  .objectives li.done::before{ content:"✓ "; }
+  /* ---------- bottom bar ---------- */
+  footer{
+    display:flex; gap:16px; align-items:stretch; padding:12px 16px;
+    background:linear-gradient(#20180f,#171208); border-top:1px solid var(--line);
+  }
+  #say{
+    flex:1; min-height:52px; display:flex; align-items:center;
+    font-size:clamp(15px,1.7cqw,19px); font-style:italic; color:#efe0ba; line-height:1.4;
+  }
+  .inv-wrap{ display:flex; flex-direction:column; gap:4px; }
+  .inv-wrap small{ letter-spacing:.24em; color:#b9a888; font-size:11px; }
+  #inv{ display:flex; gap:8px; }
+  .slot{
+    width:64px; height:56px; border:1px dashed rgba(232,182,76,.4); border-radius:9px;
+    background:rgba(255,240,200,.05); color:var(--paper); font:inherit; cursor:pointer;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:2px;
+  }
+  .slot .ico{ font-size:22px; line-height:1; }
+  .slot .nm{ font-size:10.5px; line-height:1.1; text-align:center; }
+  .slot.sel{ border:2px solid var(--gold); background:rgba(232,182,76,.18); }
+  .slot:empty{ cursor:default; }
+  /* ---------- overlays / zoom ---------- */
+  .overlay{
+    position:absolute; inset:0; z-index:20; display:flex; align-items:center; justify-content:center;
+    background:rgba(8,5,3,.72); backdrop-filter:blur(2px); padding:18px;
+  }
+  .overlay[hidden]{ display:none; }
+  .card{
+    width:min(680px,94%); max-height:94%; overflow:auto; text-align:center;
+    background:linear-gradient(#2e2317,#1e150c); border:1px solid var(--line); border-radius:16px;
+    padding:clamp(18px,3.4cqw,38px); box-shadow:0 26px 70px rgba(0,0,0,.75);
+  }
+  .card h2{ font-size:clamp(26px,4.4cqw,46px); color:var(--gold2); font-variant:small-caps; letter-spacing:.08em; }
+  .card h3{ font-size:clamp(20px,3cqw,30px); color:var(--gold2); font-variant:small-caps; letter-spacing:.06em; margin-bottom:8px; }
+  .card p{ font-size:clamp(15px,1.8cqw,18.5px); line-height:1.55; color:#e6d7b0; margin:10px 0; }
+  .big-btn{
+    font:inherit; cursor:pointer; margin-top:14px; padding:13px 38px; font-size:19px; letter-spacing:.06em;
+    color:#241a0c; background:linear-gradient(#f6d488,#d9a83e); border:none; border-radius:10px;
+    box-shadow:0 8px 22px rgba(0,0,0,.5);
+  }
+  .big-btn:hover,.big-btn:focus-visible{ filter:brightness(1.09); outline:2px solid #fff2cf; }
+  .act-btn{
+    font:inherit; cursor:pointer; margin:6px 4px 0; padding:10px 22px; font-size:16.5px;
+    color:var(--paper); background:#3a2c1a; border:1px solid var(--line); border-radius:9px;
+  }
+  .act-btn:hover:not(:disabled),.act-btn:focus-visible{ background:#4d3a20; outline:2px solid var(--gold); }
+  .act-btn:disabled{ opacity:.42; cursor:not-allowed; }
+  .act-btn.primary{ background:linear-gradient(#f6d488,#d9a83e); color:#241a0c; font-weight:bold; }
+  .close-x{
+    position:absolute; top:10px; right:14px; font:inherit; font-size:22px; cursor:pointer;
+    background:none; border:none; color:#d8c9a3; padding:4px 10px;
+  }
+  .close-x:hover{ color:#fff; }
+  .zoom-card{ position:relative; }
+  .zoom-art{ margin:12px auto; display:flex; justify-content:center; }
+  .note-paper{
+    background:linear-gradient(#f7ecd0,#ecd9ab); color:#3a2c18; border-radius:4px;
+    padding:22px 26px; max-width:440px; margin:12px auto; transform:rotate(-1.2deg);
+    box-shadow:0 12px 28px rgba(0,0,0,.55); font-size:19px; line-height:1.6; font-style:italic;
+  }
+  .keypad{ display:grid; grid-template-columns:repeat(3,72px); gap:9px; justify-content:center; margin-top:12px; }
+  .keypad button{
+    font:inherit; font-size:23px; padding:13px 0; cursor:pointer; border-radius:10px;
+    color:var(--paper); background:linear-gradient(#3d4349,#262b30); border:1px solid #59616a;
+  }
+  .keypad button:hover,.keypad button:focus-visible{ background:#4a5158; outline:2px solid var(--gold); }
+  .safe-display{
+    font-family:"Courier New",monospace; font-size:34px; letter-spacing:.5em; text-indent:.5em;
+    background:#0c1a10; color:#8fe89a; border:2px inset #3a4a3e; border-radius:8px;
+    padding:8px 0; width:300px; margin:0 auto; text-shadow:0 0 10px rgba(120,255,140,.7);
+  }
+  .safe-display.err{ color:#ff8f7a; animation:shake .35s; }
+  @keyframes shake{ 25%{transform:translateX(-7px);} 75%{transform:translateX(7px);} }
+  .clock-ctrls{ display:flex; gap:10px; justify-content:center; align-items:center; flex-wrap:wrap; margin-top:10px; }
+  .clock-ctrls .grp{ display:flex; flex-direction:column; gap:5px; align-items:center; font-size:13px; letter-spacing:.18em; color:#b9a888; }
+  .clock-ctrls button{
+    font:inherit; font-size:19px; width:64px; padding:8px 0; cursor:pointer; border-radius:9px;
+    color:var(--paper); background:#3a2c1a; border:1px solid var(--line);
+  }
+  .clock-ctrls button:hover:not(:disabled){ background:#4d3a20; }
+  .clock-ctrls button:disabled{ opacity:.4; cursor:not-allowed; }
+  #clockReadout{ font-size:30px; color:var(--gold2); font-variant-numeric:tabular-nums; min-width:120px; }
+  .stars-win{ font-size:44px; letter-spacing:.18em; color:var(--gold); text-shadow:0 0 22px rgba(232,182,76,.65); }
+  .win-stats{ display:flex; gap:26px; justify-content:center; margin-top:10px; font-size:17px; flex-wrap:wrap; }
+  .win-stats b{ color:var(--gold2); display:block; font-size:25px; }
+  .kbd-hint{ font-size:13.5px; color:#b9a888; margin-top:14px; line-height:1.7; }
+  kbd{ background:#3a2c1a; border:1px solid var(--line); border-bottom-width:3px; border-radius:5px; padding:0 6px; font-family:inherit; }
+  .toast{
+    position:absolute; left:50%; top:16px; transform:translateX(-50%) translateY(-8px); z-index:30;
+    background:var(--panel); border:1px solid var(--gold); color:var(--gold2); border-radius:10px;
+    padding:9px 20px; font-size:17px; opacity:0; pointer-events:none; transition:.25s; white-space:nowrap;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%); }
+  @media (prefers-reduced-motion: reduce){
+    .pendulum,.hot .dot{ animation:none; }
+  }
+  @media (max-width:760px){
+    .objectives{ display:none; }
+    .slot{ width:52px; height:50px; }
+    footer{ flex-direction:column; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+<section id="game" aria-label="The Clockwork Study escape room game">
+  <header>
+    <h1>The Clockwork Study <span>AN ESCAPE ROOM</span></h1>
+    <div class="hud-stats" aria-live="off">
+      <span>⏱ <b id="timer">00:00</b></span>
+      <span>Hints <b id="hintCount">0</b></span>
+    </div>
+    <button class="hud-btn" id="hintBtn" type="button">💡 Hint (H)</button>
+    <button class="hud-btn" id="soundBtn" type="button" aria-pressed="true">🔊 Sound</button>
+    <button class="hud-btn" id="restartBtn" type="button">↻ Restart</button>
+  </header>
+
+  <div class="stage" id="stage">
+    <div class="wall"></div><div class="wainscot"></div><div class="floor"></div>
+    <div class="rug" id="rugArt"></div>
+    <div class="moonlight"></div><div class="lamp-glow"></div>
+    <div class="window"><div class="stars"></div><div class="moon"></div></div>
+    <div class="curtain" style="left:1.6%"></div><div class="curtain" style="left:16.6%"></div>
+    <div class="shelf" id="shelfArt"></div>
+    <div class="painting" id="paintingArt"><div class="canvas">
+      <div class="portrait-body"></div><div class="portrait-head"><div class="eyes"><i></i><i></i></div></div>
+    </div></div>
+    <div class="gclock stopped" id="gclockArt">
+      <div class="gclock-face">
+        <div class="hand hand-h" id="miniHour"></div><div class="hand hand-m" id="miniMin"></div>
+      </div>
+      <div class="gclock-glass"><div class="pendulum"></div></div>
+    </div>
+    <div class="door" id="doorArt">
+      <div class="door-panel" style="top:6%;height:34%"></div>
+      <div class="door-panel" style="top:47%;height:44%"></div>
+      <div class="door-knob"></div><div class="door-keyhole"></div>
+    </div>
+    <div class="desk">
+      <div class="lamp"><div class="lamp-shade"></div><div class="lamp-stem"></div></div>
+      <div class="papers"></div>
+      <div class="desk-top"></div>
+      <div class="desk-body"><div class="drawer" id="drawerArt"></div></div>
+      <div class="desk-leg" style="left:4%"></div><div class="desk-leg" style="right:4%"></div>
+    </div>
+    <div class="safe" id="safeArt"><div class="safe-dial"></div><div class="safe-handle"></div></div>
+    <div class="plant" id="plantArt"><div class="pot"></div></div>
+    <div class="vignette"></div>
+
+    <aside class="objectives" aria-label="Objectives">
+      <h2>OBJECTIVES</h2>
+      <ul id="objList"></ul>
+    </aside>
+    <div class="toast" id="toast" role="status"></div>
+    <!-- hotspots injected by JS -->
+
+    <div class="overlay" id="zoom" hidden>
+      <div class="card zoom-card" role="dialog" aria-modal="true" aria-labelledby="zoomTitle">
+        <button class="close-x" id="zoomClose" type="button" aria-label="Close (Esc)">✕</button>
+        <h3 id="zoomTitle"></h3>
+        <div id="zoomBody"></div>
+      </div>
+    </div>
+
+    <div class="overlay" id="startScreen">
+      <div class="card">
+        <div style="font-size:52px">🕰️</div>
+        <h2>The Clockwork Study</h2>
+        <p>You wake in a lamplit study. The door is locked, the grandfather clock
+           has stopped, and someone has hidden the way out in plain sight.</p>
+        <p>Search the room, collect what you find, and follow the clues —
+           a key, a portrait, a safe, and a clock that must strike the right hour.</p>
+        <button class="big-btn" id="startBtn" type="button">▶ &nbsp;Begin the Escape</button>
+        <p class="kbd-hint">Mouse: click glowing spots to examine &nbsp;·&nbsp;
+          Keyboard: <kbd>Tab</kbd> + <kbd>Enter</kbd> to explore, <kbd>1</kbd>–<kbd>5</kbd> select items,
+          <kbd>H</kbd> hint, <kbd>Esc</kbd> close</p>
+      </div>
+    </div>
+
+    <div class="overlay" id="winScreen" hidden>
+      <div class="card">
+        <div style="font-size:52px">🗝️✨</div>
+        <h2>You Escaped!</h2>
+        <div class="stars-win" id="winStars">★★★</div>
+        <p id="winText">The ornate key turns, the door swings wide, and cool night air rushes in. Freedom!</p>
+        <div class="win-stats">
+          <span>Time<b id="winTime">00:00</b></span>
+          <span>Hints used<b id="winHints">0</b></span>
+          <span>Searches<b id="winClicks">0</b></span>
+        </div>
+        <button class="big-btn" id="againBtn" type="button">↻ &nbsp;Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <p id="say" aria-live="polite">The study is quiet. Too quiet.</p>
+    <div class="inv-wrap"><small>INVENTORY</small><div id="inv"></div></div>
+  </footer>
+</section>
+</main>
+<script>
+"use strict";
+/* ================= The Clockwork Study =================
+   Single-file escape room. No external assets or requests.
+   Chain: rug -> brass key -> desk drawer -> note -> portrait code
+          -> safe -> gear + page -> clock time -> ornate key -> door -> WIN
+================================================================ */
+const $ = (s) => document.querySelector(s);
+const stage = $("#stage"), sayEl = $("#say"), toastEl = $("#toast");
+
+/* ---------- decorative bookshelf + plant ---------- */
+(function decorate(){
+  const palette = ["#7a2e2e","#2e4a7a","#2e6b4a","#8a6a2f","#5b3a7a","#7a4a2e","#33555e","#6b2e4a"];
+  const shelf = $("#shelfArt"); let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let r = 0; r < 3; r++){
+    const row = document.createElement("div"); row.className = "shelf-row";
+    for (let i = 0; i < 9; i++){
+      const b = document.createElement("div"); b.className = "book" + (i === 8 && r === 1 ? " lean" : "");
+      b.style.background = palette[Math.floor(rnd() * palette.length)];
+      b.style.height = (62 + rnd() * 34) + "%";
+      row.appendChild(b);
+    }
+    shelf.appendChild(row);
+  }
+  const plant = $("#plantArt");
+  [-42,-24,-8,10,26,44].forEach((deg,i)=>{
+    const leaf = document.createElement("div"); leaf.className = "leaf";
+    leaf.style.transform = "translateX(-50%) rotate(" + deg + "deg)";
+    leaf.style.height = (52 + (i % 3) * 14) + "%";
+    plant.appendChild(leaf);
+  });
+})();
+
+/* ---------- audio (synthesised, no assets) ---------- */
+let audioCtx = null, soundOn = true;
+function tone(freq, dur, type, vol, delay){
+  if (!soundOn) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = audioCtx.currentTime + (delay || 0);
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol || .12, t);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t + dur);
+  }catch(e){ /* audio unavailable: play silently */ }
+}
+const sfx = {
+  click:  () => tone(660, .07, "triangle", .06),
+  pickup: () => { tone(880,.12,"sine",.1); tone(1320,.16,"sine",.09,.08); },
+  unlock: () => { tone(220,.1,"square",.05); tone(440,.14,"triangle",.1,.09); tone(880,.2,"sine",.1,.18); },
+  error:  () => tone(160, .25, "sawtooth", .06),
+  chime:  () => [523,659,784,1047].forEach((f,i)=>tone(f,.5,"sine",.11,i*.16)),
+  win:    () => [523,659,784,1047,1319,1568].forEach((f,i)=>tone(f,.55,"triangle",.12,i*.14))
+};
+
+/* ---------- game state ---------- */
+const ITEMS = {
+  brassKey:  { icon:"🗝️", name:"Brass Key" },
+  note:      { icon:"📜", name:"Torn Note" },
+  gear:      { icon:"⚙️", name:"Clock Gear" },
+  page:      { icon:"📄", name:"Folded Page" },
+  ornateKey: { icon:"🔑", name:"Ornate Key" }
+};
+const OBJECTIVES = [
+  "Search the room for a key",
+  "Open the locked desk drawer",
+  "Crack the safe's 4-digit code",
+  "Make the old clock strike true",
+  "Unlock the door and escape"
+];
+let S;
+function newGame(){
+  const code = String(1000 + Math.floor(Math.random() * 9000));
+  const hour = 1 + Math.floor(Math.random() * 12);
+  const minute = [0,15,30,45][Math.floor(Math.random() * 4)];
+  S = {
+    started:false, escaped:false, startAt:0, elapsed:0, timerId:null,
+    hints:0, clicks:0, inventory:[], selected:null,
+    code, target:{h:hour, m:minute}, clock:{h:12, m:0}, entry:"",
+    flags:{ rugKey:false, drawerOpen:false, noteTaken:false, paintingTilted:false,
+            safeOpen:false, safeLooted:false, gearIn:false, clockSolved:false,
+            keyTaken:false, doorUnlocked:false },
+    objDone:[false,false,false,false,false], view:null
+  };
+  $("#timer").textContent = "00:00"; $("#hintCount").textContent = "0";
+  $("#doorArt").classList.remove("open");
+  $("#paintingArt").classList.remove("tilted");
+  $("#drawerArt").classList.remove("open");
+  $("#safeArt").classList.remove("open");
+  $("#gclockArt").classList.add("stopped");
+  document.querySelectorAll(".hot").forEach(h => h.classList.remove("done"));
+  renderInventory(); renderObjectives(); updateMiniClock();
+  say("The study is quiet. Too quiet. The door is locked — there must be a key somewhere.");
+}
+function fmt(sec){ const m = Math.floor(sec/60), s = sec%60;
+  return String(m).padStart(2,"0") + ":" + String(s).padStart(2,"0"); }
+function say(text){ sayEl.textContent = text; }
+let toastTimer = null;
+function toast(text){
+  toastEl.textContent = text; toastEl.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>toastEl.classList.remove("show"), 2400);
+}
+function completeObjective(i){
+  if (!S.objDone[i]){ S.objDone[i] = true; renderObjectives(); }
+}
+function renderObjectives(){
+  $("#objList").innerHTML = OBJECTIVES.map((t,i)=>
+    '<li class="' + (S.objDone[i] ? "done" : "") + '">' + t + "</li>").join("");
+}
+function has(item){ return S.inventory.includes(item); }
+function give(item){
+  if (!has(item)){ S.inventory.push(item); renderInventory(); }
+  sfx.pickup(); toast("Picked up: " + ITEMS[item].icon + " " + ITEMS[item].name);
+}
+function renderInventory(){
+  const inv = $("#inv"); inv.innerHTML = "";
+  for (let i = 0; i < 5; i++){
+    const item = S.inventory[i];
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "slot" + (item && S.selected === item ? " sel" : "");
+    if (item){
+      b.innerHTML = '<span class="ico">' + ITEMS[item].icon + '</span><span class="nm">' + ITEMS[item].name + "</span>";
+      b.setAttribute("aria-label", ITEMS[item].name + " (key " + (i+1) + ")");
+      b.addEventListener("click", ()=>useInventoryItem(item));
+    } else { b.disabled = true; b.setAttribute("aria-hidden","true"); }
+    inv.appendChild(b);
+  }
+}
+function useInventoryItem(item){
+  S.selected = S.selected === item ? null : item;
+  renderInventory(); sfx.click();
+  if (item === "note") openZoom("note");
+  else if (item === "page") openZoom("page");
+  else if (S.selected) say("You hold the " + ITEMS[item].name + ". Now click where it belongs.");
+}
+function updateMiniClock(){
+  $("#miniHour").style.transform = "translateX(-50%) rotate(" + ((S.clock.h % 12) * 30 + S.clock.m * .5) + "deg)";
+  $("#miniMin").style.transform  = "translateX(-50%) rotate(" + (S.clock.m * 6) + "deg)";
+}
+function markDone(id){ const h = document.querySelector('[data-hot="' + id + '"]'); if (h) h.classList.add("done"); }
+
+/* ---------- hotspots ---------- */
+const HOTSPOTS = [
+  { id:"window",  label:"Window",            style:"left:3%;top:6%;width:15%;height:50%" },
+  { id:"shelf",   label:"Bookshelf",         style:"left:19%;top:13%;width:16%;height:58%" },
+  { id:"plant",   label:"Plant",             style:"left:14.8%;bottom:9%;width:8%;height:26%" },
+  { id:"painting",label:"Portrait",          style:"left:42%;top:7%;width:17%;height:36%" },
+  { id:"desk",    label:"Desk & Drawer",     style:"left:34.5%;bottom:13%;width:26%;height:34%" },
+  { id:"rug",     label:"Rug",               style:"left:27%;bottom:1.5%;width:46%;height:19%" },
+  { id:"safe",    label:"Safe",              style:"left:60%;bottom:11.5%;width:9.6%;height:21%" },
+  { id:"clock",   label:"Grandfather Clock", style:"left:63%;top:8%;width:10.5%;height:68%" },
+  { id:"door",    label:"Locked Door",       style:"right:3%;top:5%;width:15.5%;height:71%" }
+];
+HOTSPOTS.forEach(h=>{
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "hot"; b.dataset.hot = h.id;
+  b.style.cssText = h.style;
+  b.setAttribute("aria-label", "Examine " + h.label);
+  b.innerHTML = '<span class="tag">' + h.label + '</span><span class="dot"></span>';
+  b.addEventListener("click", ()=>{ if (S.started && !S.escaped){ S.clicks++; openZoom(h.id); } });
+  stage.insertBefore(b, $("#zoom"));
+});
+
+/* ---------- zoom views ---------- */
+const zoomEl = $("#zoom"), zoomTitle = $("#zoomTitle"), zoomBody = $("#zoomBody");
+function openZoom(view){
+  S.view = view; sfx.click();
+  const v = VIEWS[view]; zoomTitle.textContent = v.title;
+  zoomBody.innerHTML = ""; v.render(zoomBody);
+  zoomEl.hidden = false;
+  const first = zoomBody.querySelector("button:not(:disabled)") || $("#zoomClose");
+  first.focus();
+}
+function closeZoom(){ zoomEl.hidden = true; S.view = null; }
+$("#zoomClose").addEventListener("click", closeZoom);
+zoomEl.addEventListener("click", (e)=>{ if (e.target === zoomEl) closeZoom(); });
+function el(html){ const d = document.createElement("div"); d.innerHTML = html; return d; }
+function actionBtn(parent, label, fn, primary, disabled){
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "act-btn" + (primary ? " primary" : "");
+  b.textContent = label; b.disabled = !!disabled;
+  b.addEventListener("click", fn); parent.appendChild(b); return b;
+}
+function clockSVG(size){
+  let ticks = "";
+  for (let i = 0; i < 12; i++){
+    const a = i * 30 * Math.PI / 180, r1 = 84, r2 = i % 3 === 0 ? 70 : 77;
+    ticks += '<line x1="' + (100 + r1*Math.sin(a)) + '" y1="' + (100 - r1*Math.cos(a)) +
+             '" x2="' + (100 + r2*Math.sin(a)) + '" y2="' + (100 - r2*Math.cos(a)) +
+             '" stroke="#5a4630" stroke-width="' + (i % 3 === 0 ? 4 : 2) + '"/>';
+  }
+  const ha = ((S.clock.h % 12) * 30 + S.clock.m * .5), ma = S.clock.m * 6;
+  return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 200 200" role="img" aria-label="Clock face">' +
+    '<circle cx="100" cy="100" r="96" fill="#8a6a2f"/><circle cx="100" cy="100" r="88" fill="#f3e5c3"/>' + ticks +
+    '<line x1="100" y1="100" x2="100" y2="52" stroke="#241a12" stroke-width="8" stroke-linecap="round" transform="rotate(' + ha + ' 100 100)"/>' +
+    '<line x1="100" y1="100" x2="100" y2="30" stroke="#241a12" stroke-width="5" stroke-linecap="round" transform="rotate(' + ma + ' 100 100)"/>' +
+    '<circle cx="100" cy="100" r="7" fill="#8a6a2f"/></svg>';
+}
+
+const VIEWS = {
+  window:{ title:"🌙 The Window", render(b){
+    b.appendChild(el("<p>Moonlight spills over the garden, two storeys below. " +
+      "The latch is rusted shut — and jumping is not the plan. The way out is through the door.</p>"));
+    say("Locked tight. The door is the only way out.");
+  }},
+  plant:{ title:"🪴 The Plant", render(b){
+    b.appendChild(el("<p>You part the leaves and check the soil. Damp, ordinary, " +
+      "and hiding absolutely nothing. The plant looks smug about it.</p>"));
+    say("Nothing in the plant but soil.");
+  }},
+  shelf:{ title:"📚 The Bookshelf", render(b){
+    b.appendChild(el("<p>Leather-bound classics, all first editions. One spine catches your eye: " +
+      "<i>“The Key Beneath the Rug”</i> — a mystery novel, its pages suspiciously well-thumbed.</p>"));
+    say("“The Key Beneath the Rug”… someone here has a sense of humour.");
+  }},
+  rug:{ title:"🧶 The Rug", render(b){
+    if (!S.flags.rugKey){
+      b.appendChild(el("<p>The rug's corner is slightly curled, as if lifted often. " +
+        "Underneath, something small and metallic glints in the lamplight.</p>"));
+      actionBtn(b, "Lift the rug", ()=>{
+        S.flags.rugKey = true; give("brassKey"); completeObjective(0); markDone("rug");
+        say("A small brass key! It looks like it fits a desk drawer.");
+        openZoom("rug");
+      }, true);
+    } else {
+      b.appendChild(el("<p>Just floorboards now. The brass key is safely in your pocket.</p>"));
+    }
+  }},
+  desk:{ title:"🗄️ The Desk", render(b){
+    if (!S.flags.drawerOpen){
+      if (has("brassKey")){
+        b.appendChild(el("<p>The desk drawer is locked. The brass key slides in with a satisfying click…</p>"));
+        actionBtn(b, "🗝️ Unlock the drawer", ()=>{
+          S.flags.drawerOpen = true; sfx.unlock(); completeObjective(1);
+          $("#drawerArt").classList.add("open"); markDone("desk");
+          say("The drawer rolls open. Inside: a torn note.");
+          openZoom("desk");
+        }, true);
+      } else {
+        b.appendChild(el("<p>A sturdy desk under a green-shaded lamp. The drawer is locked — " +
+          "you'll need a small key. Search the room.</p>"));
+        say("Locked. I need a small key for this drawer.");
+      }
+    } else if (!S.flags.noteTaken){
+      b.appendChild(el("<p>Inside the drawer lies a single torn note, in hurried handwriting.</p>"));
+      actionBtn(b, "📜 Take the torn note", ()=>{
+        S.flags.noteTaken = true; give("note"); openZoom("note");
+      }, true);
+    } else {
+      b.appendChild(el("<p>The drawer is empty now, apart from dust and a faint smell of cedar.</p>"));
+    }
+  }},
+  note:{ title:"📜 Torn Note", render(b){
+    b.appendChild(el('<div class="note-paper">“The portrait has watched this room for a hundred years.<br>' +
+      'He keeps four numbers close — look where his gaze cannot follow,<br>behind his frame.”</div>'));
+    say("Four numbers, behind the portrait's frame…");
+  }},
+  painting:{ title:"🖼️ The Portrait", render(b){
+    const art = el('<div class="zoom-art"><svg width="240" height="300" viewBox="0 0 240 300" role="img" aria-label="Portrait">' +
+      '<rect x="4" y="4" width="232" height="292" fill="#8a6a2f"/><rect x="18" y="18" width="204" height="264" fill="#3a2f22"/>' +
+      '<ellipse cx="120" cy="118" rx="46" ry="56" fill="#c9a176"/><path d="M40 282 Q120 168 200 282 Z" fill="#1d1d28"/>' +
+      '<path d="M104 196 L136 196 L120 238 Z" fill="#e8e0cc"/>' +
+      '<circle cx="102" cy="112" r="5" fill="#241a12"/><circle cx="138" cy="112" r="5" fill="#241a12"/>' +
+      '<path d="M104 148 Q120 156 136 148" stroke="#7a5a3a" stroke-width="4" fill="none"/></svg></div>');
+    if (!S.flags.paintingTilted){
+      art.firstChild.style.transition = "transform .5s";
+      b.appendChild(art);
+      b.appendChild(el("<p>The founder's eyes seem to follow you. The frame hangs a little crooked…</p>"));
+      actionBtn(b, "Tilt the portrait", ()=>{
+        S.flags.paintingTilted = true; sfx.click();
+        $("#paintingArt").classList.add("tilted"); markDone("painting");
+        say("Behind the frame, numbers are scratched into the wall!");
+        openZoom("painting");
+      }, true);
+    } else {
+      art.firstChild.style.transform = "rotate(-5deg)";
+      b.appendChild(art);
+      b.appendChild(el('<p>Scratched into the plaster behind the frame, in a shaky hand:</p>' +
+        '<p style="font-size:40px;letter-spacing:.35em;color:var(--gold2)" id="paintingCode">' + S.code + "</p>" +
+        "<p>Four numbers. Now — where would a four-digit code belong?</p>"));
+      say("The code behind the portrait: " + S.code + ". That must open the safe.");
+    }
+  }},
+  safe:{ title:"🔐 The Safe", render(b){
+    if (S.flags.safeLooted){
+      b.appendChild(el("<p>The safe stands open and empty. Its secrets are in your pockets now.</p>"));
+      return;
+    }
+    if (S.flags.safeOpen){
+      b.appendChild(el("<p>Inside the safe: a heavy brass <b>clock gear</b> and a <b>folded page</b>.</p>"));
+      actionBtn(b, "Take the gear and page", ()=>{
+        S.flags.safeLooted = true; give("gear"); give("page"); markDone("safe");
+        say("A clock gear and a folded page. The page might explain the gear.");
+        openZoom("page");
+      }, true);
+      return;
+    }
+    b.appendChild(el("<p>A steel safe with an electronic keypad. Four digits. " +
+      (S.flags.paintingTilted ? "You know where to find them." : "Where would the code be hidden?") + "</p>"));
+    const disp = el('<div class="safe-display" id="safeDisplay">' + (S.entry.padEnd(4,"·")) + "</div>");
+    b.appendChild(disp);
+    const pad = document.createElement("div"); pad.className = "keypad";
+    const press = (d)=>{
+      if (S.entry.length < 4){ S.entry += d; tone(520 + Number(d) * 40, .08, "square", .04); refresh(); }
+    };
+    const refresh = ()=>{ $("#safeDisplay").textContent = S.entry.padEnd(4,"·"); };
+    ["1","2","3","4","5","6","7","8","9"].forEach(d=>{
+      const k = document.createElement("button"); k.type = "button"; k.textContent = d;
+      k.addEventListener("click", ()=>press(d)); pad.appendChild(k);
+    });
+    const clear = document.createElement("button"); clear.type = "button"; clear.textContent = "C";
+    clear.setAttribute("aria-label","Clear");
+    clear.addEventListener("click", ()=>{ S.entry = ""; refresh(); sfx.click(); });
+    const zero = document.createElement("button"); zero.type = "button"; zero.textContent = "0";
+    zero.addEventListener("click", ()=>press("0"));
+    const enter = document.createElement("button"); enter.type = "button"; enter.textContent = "⏎";
+    enter.setAttribute("aria-label","Enter code");
+    enter.addEventListener("click", ()=>{
+      if (S.entry === S.code){
+        S.flags.safeOpen = true; S.entry = ""; sfx.unlock(); completeObjective(2);
+        $("#safeArt").classList.add("open");
+        say("Clunk! The safe swings open.");
+        openZoom("safe");
+      } else {
+        sfx.error();
+        const d = $("#safeDisplay"); d.classList.add("err"); d.textContent = "✕✕✕✕";
+        say("Wrong code. The keypad buzzes angrily.");
+        setTimeout(()=>{ S.entry = ""; if ($("#safeDisplay")){ d.classList.remove("err"); refresh(); } }, 650);
+      }
+    });
+    pad.append(clear, zero, enter); b.appendChild(pad);
+    b.appendChild(el('<p class="kbd-hint">Tip: you can type the digits on your keyboard, <kbd>Enter</kbd> to submit.</p>'));
+  }},
+  page:{ title:"📄 Folded Page", render(b){
+    const t = S.target.h + ":" + String(S.target.m).padStart(2,"0");
+    b.appendChild(el('<div class="note-paper">“When the old clock is whole again,<br>' +
+      "set its hands to <b>" + t + "</b> — the hour the house fell silent —<br>" +
+      'and it will give up what it guards.”</div>'));
+    say("Fit the gear, then set the clock to " + t + ".");
+  }},
+  clock:{ title:"🕰️ The Grandfather Clock", render(b){
+    const art = el('<div class="zoom-art">' + clockSVG(230) + "</div>");
+    b.appendChild(art);
+    if (S.flags.clockSolved && !S.flags.keyTaken){
+      b.appendChild(el("<p>With a deep <i>chime</i>, a hidden compartment clicks open in the clock's base. " +
+        "Inside rests an <b>ornate key</b> — surely the door key!</p>"));
+      actionBtn(b, "🔑 Take the ornate key", ()=>{
+        S.flags.keyTaken = true; give("ornateKey"); markDone("clock");
+        say("The ornate key! Now — the door.");
+        closeZoom();
+      }, true);
+      return;
+    }
+    if (S.flags.clockSolved){
+      b.appendChild(el("<p>The clock ticks contentedly, its secret given up.</p>"));
+      return;
+    }
+    if (!S.flags.gearIn){
+      if (has("gear")){
+        b.appendChild(el("<p>The pendulum hangs still. Behind the glass, an empty axle waits " +
+          "where a gear should be — and you're carrying one that fits.</p>"));
+        actionBtn(b, "⚙️ Fit the gear", ()=>{
+          S.flags.gearIn = true; sfx.unlock();
+          $("#gclockArt").classList.remove("stopped");
+          say("The gear meshes perfectly. The pendulum begins to swing!");
+          openZoom("clock");
+        }, true);
+      } else {
+        b.appendChild(el("<p>The pendulum hangs still. A gear is missing from the mechanism — " +
+          "the clock can't run, let alone chime, without it.</p>"));
+        say("The clock is missing a gear.");
+      }
+      return;
+    }
+    b.appendChild(el("<p>The clock ticks again. Set its hands to the hour the house fell silent" +
+      (has("page") ? " — the folded page said <b>" + S.target.h + ":" + String(S.target.m).padStart(2,"0") + "</b>." : ".") + "</p>"));
+    const ctrls = el('<div class="clock-ctrls">' +
+      '<div class="grp">HOUR<button type="button" id="hUp" aria-label="Hour up">＋</button>' +
+      '<button type="button" id="hDn" aria-label="Hour down">－</button></div>' +
+      '<div id="clockReadout">' + S.clock.h + ":" + String(S.clock.m).padStart(2,"0") + "</div>" +
+      '<div class="grp">MINUTE<button type="button" id="mUp" aria-label="Minute up">＋</button>' +
+      '<button type="button" id="mDn" aria-label="Minute down">－</button></div></div>');
+    b.appendChild(ctrls);
+    const adjust = (dh, dm)=>{
+      S.clock.h = ((S.clock.h - 1 + dh + 12) % 12) + 1;
+      S.clock.m = (S.clock.m + dm + 60) % 60;
+      sfx.click(); updateMiniClock(); openZoom("clock");
+      const btn = $(dm > 0 ? "#mUp" : dm < 0 ? "#mDn" : dh > 0 ? "#hUp" : "#hDn");
+      if (btn) btn.focus();
+    };
+    $("#hUp").addEventListener("click", ()=>adjust(1,0));
+    $("#hDn").addEventListener("click", ()=>adjust(-1,0));
+    $("#mUp").addEventListener("click", ()=>adjust(0,15));
+    $("#mDn").addEventListener("click", ()=>adjust(0,-15));
+    actionBtn(b, "🔔 Let it chime", ()=>{
+      if (S.clock.h === S.target.h && S.clock.m === S.target.m){
+        S.flags.clockSolved = true; sfx.chime(); completeObjective(3);
+        say("BONG… BONG… A hidden compartment clicks open!");
+        openZoom("clock");
+      } else {
+        sfx.error();
+        say("A dull, wrong chime. That's not the silent hour. Check the folded page.");
+      }
+    }, true);
+  }},
+  door:{ title:"🚪 The Locked Door", render(b){
+    if (S.flags.doorUnlocked){
+      b.appendChild(el("<p>The ornate key has turned. Beyond the door: moonlight, fresh air, freedom.</p>"));
+      actionBtn(b, "✨ Step through — ESCAPE!", winGame, true);
+    } else if (has("ornateKey")){
+      b.appendChild(el("<p>Heavy oak, an ornate lock — and in your pocket, an ornate key. " +
+        "This is it.</p>"));
+      actionBtn(b, "🔑 Unlock the door", ()=>{
+        S.flags.doorUnlocked = true; sfx.unlock(); markDone("door");
+        $("#doorArt").classList.add("open");
+        say("The lock turns with a deep, final clunk. The door swings open!");
+        openZoom("door");
+      }, true);
+    } else {
+      b.appendChild(el("<p>Heavy oak, locked fast. The ornate keyhole suggests an equally " +
+        "ornate key — hidden somewhere in this room, no doubt.</p>"));
+      say("Locked. I need the door key — the real one.");
+    }
+  }}
+};
+
+/* ---------- hints ---------- */
+function hint(){
+  if (!S.started || S.escaped) return;
+  S.hints++; $("#hintCount").textContent = S.hints; sfx.click();
+  const f = S.flags; let text;
+  if (!f.rugKey) text = "💡 Hint: Something glints where the rug's corner curls. Click the rug.";
+  else if (!f.drawerOpen) text = "💡 Hint: The brass key fits the desk drawer. Click the desk.";
+  else if (!f.noteTaken) text = "💡 Hint: Take the note from the open drawer and read it.";
+  else if (!f.paintingTilted) text = "💡 Hint: The note points to the portrait. Click it and tilt the frame.";
+  else if (!f.safeOpen) text = "💡 Hint: Enter the portrait's four numbers (" + S.code + ") on the safe keypad.";
+  else if (!f.safeLooted) text = "💡 Hint: Take the gear and the folded page from the safe.";
+  else if (!f.gearIn) text = "💡 Hint: The gear belongs in the grandfather clock. Click the clock.";
+  else if (!f.clockSolved) text = "💡 Hint: Set the clock to " + S.target.h + ":" +
+    String(S.target.m).padStart(2,"0") + " (from the folded page), then let it chime.";
+  else if (!f.keyTaken) text = "💡 Hint: Take the ornate key from the clock's compartment.";
+  else if (!f.doorUnlocked) text = "💡 Hint: Use the ornate key on the door — click the door.";
+  else text = "💡 Hint: The door is open. Step through!";
+  say(text);
+}
+$("#hintBtn").addEventListener("click", hint);
+
+/* ---------- flow ---------- */
+function startGame(){
+  newGame();
+  S.started = true; S.startAt = Date.now();
+  $("#startScreen").hidden = true; $("#winScreen").hidden = true; closeZoom();
+  clearInterval(S.timerId);
+  S.timerId = setInterval(()=>{
+    if (!S.escaped){ S.elapsed = Math.floor((Date.now() - S.startAt) / 1000);
+      $("#timer").textContent = fmt(S.elapsed); }
+  }, 500);
+  sfx.unlock();
+  say("Locked in. Search the room — click anything that glows. The rug looks… disturbed.");
+}
+function winGame(){
+  S.escaped = true; completeObjective(4); closeZoom(); sfx.win();
+  S.elapsed = Math.floor((Date.now() - S.startAt) / 1000);
+  const stars = (S.hints === 0 && S.elapsed <= 240) ? 3 : (S.hints <= 3 ? 2 : 1);
+  $("#winStars").textContent = "★★★".slice(0, stars) + "☆☆☆".slice(0, 3 - stars);
+  $("#winTime").textContent = fmt(S.elapsed);
+  $("#winHints").textContent = S.hints;
+  $("#winClicks").textContent = S.clicks;
+  $("#winScreen").hidden = false;
+  say("You escaped the Clockwork Study in " + fmt(S.elapsed) + "!");
+  $("#againBtn").focus();
+}
+$("#startBtn").addEventListener("click", startGame);
+$("#againBtn").addEventListener("click", startGame);
+$("#restartBtn").addEventListener("click", ()=>{
+  if (S.started) startGame(); else { newGame(); }
+});
+$("#soundBtn").addEventListener("click", (e)=>{
+  soundOn = !soundOn;
+  e.currentTarget.textContent = soundOn ? "🔊 Sound" : "🔇 Muted";
+  e.currentTarget.setAttribute("aria-pressed", String(soundOn));
+  if (soundOn) sfx.click();
+});
+
+/* ---------- keyboard ---------- */
+document.addEventListener("keydown", (e)=>{
+  if (!S || !S.started || S.escaped) return;
+  if (e.key === "Escape" && S.view){ closeZoom(); return; }
+  if ((e.key === "h" || e.key === "H") && !e.metaKey && !e.ctrlKey){ hint(); return; }
+  if (S.view === "safe" && !S.flags.safeOpen){
+    if (/^[0-9]$/.test(e.key)){
+      const pad = document.querySelectorAll(".keypad button");
+      pad.forEach(k=>{ if (k.textContent === e.key) k.click(); });
+      return;
+    }
+    if (e.key === "Backspace"){ S.entry = S.entry.slice(0,-1);
+      const d = $("#safeDisplay"); if (d) d.textContent = S.entry.padEnd(4,"·"); return; }
+    if (e.key === "Enter" && document.activeElement.tagName !== "BUTTON"){
+      const pad = document.querySelectorAll(".keypad button");
+      pad.forEach(k=>{ if (k.getAttribute("aria-label") === "Enter code") k.click(); });
+      return;
+    }
+  }
+  if (S.view === "clock" && S.flags.gearIn && !S.flags.clockSolved){
+    const map = { ArrowUp:"#mUp", ArrowDown:"#mDn", ArrowRight:"#hUp", ArrowLeft:"#hDn" };
+    if (map[e.key]){ e.preventDefault(); const btn = $(map[e.key]); if (btn) btn.click(); return; }
+  }
+  if (/^[1-5]$/.test(e.key) && !S.view){
+    const item = S.inventory[Number(e.key) - 1];
+    if (item) useInventoryItem(item);
+  }
+});
+
+newGame();
+</script>
+</body>
+</html>
