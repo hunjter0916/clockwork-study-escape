@@ -9,35 +9,31 @@ Entry for the [make.fun bounty](https://make.fun/bounty/best-escape-room-game-20
 ![The lamplit study](screenshots/01-room.jpg)
 
 You wake in a lamplit study. The door is locked, the grandfather clock has
-stopped, and someone has hidden the way out in plain sight. Search the room,
-collect what you find, and follow the chain of clues — a key under the rug, a
-note in the desk, four numbers behind the portrait, a safe, a missing clock
-gear, and a clock that must be set to the hour the house fell silent. Turn the
-ornate key, step through the door, and escape.
+stopped, and someone has hidden the way out in plain sight. Search the room
+and follow the chain of clues: a brass key under the rug, a note in the desk
+drawer, four numbers behind the portrait, an iron safe, a missing clock
+gear, and a clock that must be set to the hour the house fell silent. Turn
+the ornate key, step through the door, and escape.
 
 ## How to play
 
-Open `game/index.html` in any modern desktop browser — it is a single self-contained
-file with no build step, no external assets and no network requests. It also
-runs from a plain static server if you prefer.
+Open `game/index.html` in any modern desktop browser. It is a single
+self-contained file: no build step, no external assets, no network requests.
+It also runs from any plain static file server.
 
-- **Mouse:** click the glowing spots in the room to examine them; click items
-  in the inventory bar to read or hold them.
-- **Keyboard:** `Tab` + `Enter` to explore every hotspot and button, `1`–`5`
-  to select inventory items, type digits on the safe keypad, arrow keys adjust
-  the clock hands, `H` for a contextual hint, `M` to mute/unmute the sound
-  effects, `Esc` to close a close-up.
-- **Stuck?** Follow the clue chain in order: rug → desk drawer → note →
-  portrait → safe → clock → door. The objectives list always shows the next
-  step, and `H` gives a hint tailored to exactly where you are — using hints
-  costs stars on the win screen, so a clean no-hint escape under four minutes
-  earns the full three stars.
-- The objectives list (top-left) tracks your progress; the timer and hint
-  counter run in the header. Escaping shows a win screen with your time,
-  hints used, searches made and a star rating, plus a Play Again button.
-- The safe code and the clock's target time are randomised every run, so no
-  two escapes are identical. Sound effects are synthesised with WebAudio and
-  can be muted from the header.
+- **Mouse:** click the glowing spots in the room to examine them. Click an
+  item in the pockets bar to hold it, then click where it belongs (key →
+  desk, gear → clock, ornate key → door).
+- **Keyboard:** `Tab` + `Enter` reaches every hotspot and button, `1`–`5`
+  selects pocket items, digits type on the safe keypad, arrow keys wind the
+  clock hands, `H` asks for a hint, `M` mutes the sound, `Esc` steps back
+  from a close-up.
+- **Stuck?** The escape plan (top-left) always shows the next step, and `H`
+  gives a hint for exactly where you are. Hints cost stars: a clean no-hint
+  escape under four minutes earns all three.
+- The safe code and the clock's silent hour are randomised every run, so no
+  two escapes are identical. The timer and hint counter run in the header,
+  and the win screen rates your escape with stars.
 
 ![Cracking the safe](screenshots/02-safe.jpg)
 ![Setting the grandfather clock](screenshots/03-clock.jpg)
@@ -45,7 +41,8 @@ runs from a plain static server if you prefer.
 
 ## Tech
 
-Plain HTML, CSS and vanilla JavaScript in one `game/index.html` (~1,000 lines).
-The room is drawn entirely with CSS gradients and shapes; the clock face and
-portrait close-ups are inline SVG. No frameworks, no images, no fonts, no
-network calls — fully offline.
+Plain HTML, CSS and vanilla JavaScript in one `game/index.html`. The room is
+drawn entirely with CSS gradients and shapes (books, portrait, moonlit
+window, drifting dust motes); the clock close-up is inline SVG. Sound
+effects are synthesised with WebAudio — no audio files. No frameworks, no
+images, no fonts, no network calls: fully offline.
