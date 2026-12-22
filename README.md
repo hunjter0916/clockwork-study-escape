@@ -25,7 +25,13 @@ runs from a plain static server if you prefer.
   in the inventory bar to read or hold them.
 - **Keyboard:** `Tab` + `Enter` to explore every hotspot and button, `1`–`5`
   to select inventory items, type digits on the safe keypad, arrow keys adjust
-  the clock hands, `H` for a contextual hint, `Esc` to close a close-up.
+  the clock hands, `H` for a contextual hint, `M` to mute/unmute the sound
+  effects, `Esc` to close a close-up.
+- **Stuck?** Follow the clue chain in order: rug → desk drawer → note →
+  portrait → safe → clock → door. The objectives list always shows the next
+  step, and `H` gives a hint tailored to exactly where you are — using hints
+  costs stars on the win screen, so a clean no-hint escape under four minutes
+  earns the full three stars.
 - The objectives list (top-left) tracks your progress; the timer and hint
   counter run in the header. Escaping shows a win screen with your time,
   hints used, searches made and a star rating, plus a Play Again button.
