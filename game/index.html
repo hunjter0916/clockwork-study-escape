@@ -390,7 +390,7 @@
         <button class="big-btn" id="startBtn" type="button">▶ &nbsp;Begin the Escape</button>
         <p class="kbd-hint">Mouse: click glowing spots to examine &nbsp;·&nbsp;
           Keyboard: <kbd>Tab</kbd> + <kbd>Enter</kbd> to explore, <kbd>1</kbd>–<kbd>5</kbd> select items,
-          <kbd>H</kbd> hint, <kbd>Esc</kbd> close</p>
+          <kbd>H</kbd> hint, <kbd>M</kbd> mute, <kbd>Esc</kbd> close</p>
       </div>
     </div>
 
@@ -907,6 +907,7 @@ document.addEventListener("keydown", (e)=>{
   if (!S || !S.started || S.escaped) return;
   if (e.key === "Escape" && S.view){ closeZoom(); return; }
   if ((e.key === "h" || e.key === "H") && !e.metaKey && !e.ctrlKey){ hint(); return; }
+  if ((e.key === "m" || e.key === "M") && !e.metaKey && !e.ctrlKey){ $("#soundBtn").click(); return; }
   if (S.view === "safe" && !S.flags.safeOpen){
     if (/^[0-9]$/.test(e.key)){
       const pad = document.querySelectorAll(".keypad button");
